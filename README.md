@@ -1,6 +1,6 @@
 # SmartSeller
 
-MVP académico para analizar precios y rentabilidad de productos de blanquería en Mercado Libre Argentina.
+aplicación para analizar precios y rentabilidad de productos de blanquería en Mercado Libre Argentina.
 
 ## Funcionalidades
 - Registro de productos y competidores en PostgreSQL.
@@ -35,4 +35,4 @@ Crear la base `SmartSeller` en PostgreSQL, ejecutar `sql/schema.sql` y cargar la
 - [Casos de prueba](docs/casos_de_prueba.md)
 
 ## Limitaciones
-Los competidores se cargan manualmente; no existe integración autorizada con la API de Mercado Libre en este MVP. Las tarifas son referencias no verificadas, la cobertura logística es parcial y los impuestos se ingresan manualmente. Los resultados no garantizan costos reales. El optimizador explora precios discretos y puede realizar numerosas consultas a la base.
+Los competidores se cargan manualmente; no existe integración autorizada con la API de Mercado Libre por falta de tiempo en esta aplicación. Las tarifas son referencias no verificadas, la cobertura logística es parcial y los impuestos se ingresan manualmente. Los resultados no garantizan costos reales. El optimizador explora precios discretos y puede realizar numerosas consultas a la base.
