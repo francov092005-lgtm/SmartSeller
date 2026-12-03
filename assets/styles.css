@@ -1,0 +1,18 @@
+[data-testid="stAppViewContainer"] {background:#f4f7fb;}
+[data-testid="stHeader"] {background:transparent;}
+.block-container {max-width:1350px;padding-top:2.5rem;padding-bottom:3rem;}
+[data-testid="stSidebar"] {background:#142438;}
+[data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p,
+[data-testid="stSidebar"] label, [data-testid="stSidebar"] label p {color:#e2e8f0 !important;}
+.brand {display:flex;align-items:center;gap:12px;margin:12px 0 30px;color:white;}
+.brand-icon {background:#0d9488;color:white;font-size:26px;font-weight:800;border-radius:12px;padding:7px 14px;}
+.brand strong {font-size:21px;display:block;}.brand small {font-size:9px;letter-spacing:1.3px;color:#a9bdce;}
+.hero {background:linear-gradient(115deg,#142438,#234d63);color:white;border-radius:18px;padding:26px 30px;margin-bottom:20px;}
+.hero h1 {color:white;font-size:32px;margin:4px 0;padding:0;}.hero p {color:#d7e5ee;margin:0;}.eyebrow {font-size:11px;letter-spacing:2px;color:#8de4d5;font-weight:700;}
+[data-testid="stMetric"] {background:white;border:1px solid #dce5ef;border-radius:14px;padding:16px;box-shadow:0 3px 12px #14243808;}
+[data-testid="stMetricValue"] {font-size:clamp(1.15rem,2vw,1.75rem);font-weight:700;}
+[data-testid="stExpander"] details {background:white;border:1px solid #dce5ef;border-radius:12px;}
+[data-testid="stForm"] {background:white;border:1px solid #dce5ef;border-radius:14px;padding:20px;}
+[data-testid="stPlotlyChart"] {background:white;border-radius:14px;padding:10px;}
+[data-testid="stDataFrame"] {border-radius:12px;overflow:hidden;}
+.stButton button,.stDownloadButton button {border-radius:9px;font-weight:600;}

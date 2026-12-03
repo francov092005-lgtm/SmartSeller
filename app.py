@@ -1,3 +1,4 @@
+from pathlib import Path
 import streamlit as st
 from optimizer import buscar_precio_objetivo
 import pandas as pd
@@ -44,25 +45,26 @@ st.set_page_config(
 
 
 def moneda(valor):
-    return f"${valor:,.2f}"
+    return f"${valor:,.2f}".translate(str.maketrans(",.", ".,"))
 
 
-st.title("📊 SmartSeller")
+css = Path(__file__).parent / "assets" / "styles.css"
+if css.exists():
+    st.markdown(f"<style>{css.read_text(encoding='utf-8')}</style>", unsafe_allow_html=True)
 
-st.caption(
-    "Sistema de análisis de precios y rentabilidad "
-    "para Mercado Libre Argentina"
-)
-
-
+st.sidebar.markdown("""
+<div class="brand"><span class="brand-icon">S</span><div><strong>SmartSeller</strong><small>INTELIGENCIA COMERCIAL</small></div></div>
+""", unsafe_allow_html=True)
 menu = st.sidebar.radio(
-    "Menú principal",
-    [
-        "Analizar producto",
-        "Registrar producto",
-        "Historial"
-    ]
+    "Navegación", ["Analizar producto", "Registrar producto", "Historial"],
+    format_func=lambda x: {"Analizar producto": "▦  Panel de análisis", "Registrar producto": "＋  Registrar producto", "Historial": "◷  Historial"}[x]
 )
+st.sidebar.divider()
+st.sidebar.caption("MERCADO LIBRE · ARGENTINA")
+st.sidebar.caption("Blanquería | MVP · Tarifas estimadas")
+st.markdown("""
+<div class="hero"><div class="eyebrow">SMARTSELLER / PANEL COMERCIAL</div><h1>Decisiones con datos.</h1><p>Precios, rentabilidad y competencia en un solo lugar.</p></div>
+""", unsafe_allow_html=True)
 
 
 # =====================================
@@ -72,12 +74,14 @@ menu = st.sidebar.radio(
 if menu == "Registrar producto":
 
     st.header("Registrar nuevo producto")
+    st.caption("Completá los datos comerciales y las medidas del paquete.")
 
     with st.form("form_producto"):
 
         nombre = st.text_input("Nombre")
-        marca = st.text_input("Marca")
-        modelo = st.text_input("Modelo")
+        a, b = st.columns(2)
+        marca = a.text_input("Marca")
+        modelo = b.text_input("Modelo")
         categoria = st.selectbox("Categoría", obtener_categorias())
 
         costo = st.number_input(
@@ -129,7 +133,7 @@ if menu == "Registrar producto":
         )
 
         guardar = st.form_submit_button(
-            "Registrar producto"
+            "Registrar producto", type="primary", use_container_width=True
         )
 
         if guardar:
@@ -168,7 +172,8 @@ if menu == "Registrar producto":
 
 elif menu == "Analizar producto":
 
-    st.header("Análisis de rentabilidad")
+    st.header("Panel de rentabilidad")
+    st.caption("Seleccioná un producto y configurá los costos de tu venta.")
 
     productos = obtener_productos()
 
@@ -247,188 +252,190 @@ elif menu == "Analizar producto":
 
     st.divider()
 
-    col1, col2 = st.columns(2)
+    with st.expander("01 · Configurar precio y costos", expanded=True):
+        col1, col2 = st.columns(2)
 
-    with col1:
+        with col1:
 
-        precio_venta = st.number_input(
-            "Precio de venta",
-            min_value=1.0,
-            value=max(costo_compra * 1.5, 1.0),
-            step=100.0,
-            key=f"venta_{id_producto}"
-        )
-
-        st.metric(
-            "Costo de compra",
-            moneda(costo_compra)
-        )
-
-        categorias = obtener_categorias()
-        if not categorias:
-            st.error("No hay tarifas cargadas en PostgreSQL.")
-            st.stop()
-
-        categoria_guardada = producto[4]
-
-        if categoria_guardada not in categorias:
-
-            categoria_guardada = categorias[0]
-
-            st.warning(
-                "Selecciona la categoria correcta "
-                "para este producto."
+            precio_venta = st.number_input(
+                "Precio de venta",
+                min_value=1.0,
+                value=max(costo_compra * 1.5, 1.0),
+                step=100.0,
+                key=f"venta_{id_producto}"
             )
 
-        categoria = st.selectbox(
-            "Categoría",
-            categorias,
-            index=categorias.index(categoria_guardada),
-            key=f"categoria_{id_producto}"
-        )
+            st.metric(
+                "Costo de compra",
+                moneda(costo_compra)
+            )
 
-        tarifa = obtener_tarifa(categoria)
-        modalidades = ["Sin cuotas"]
+            categorias = obtener_categorias()
+            if not categorias:
+                st.error("No hay tarifas cargadas en PostgreSQL.")
+                st.stop()
 
-        for cantidad in [3, 6, 9, 12]:
-            if tarifa[f"cuota_{cantidad}"] is not None:
-                modalidades.append(f"{cantidad} cuotas")
+            categoria_guardada = producto[4]
 
-        tipo_publicacion = st.selectbox(
-            "Tipo de publicación", modalidades,
-            key=f"modalidad_{id_producto}_{categoria}"
-        )
+            if categoria_guardada not in categorias:
 
-        st.caption(f'Comisión base: {tarifa["comision"]}%')
-        st.caption(f'Fuente: {tarifa["fuente"]}')
+                categoria_guardada = categorias[0]
 
-        if not tarifa["verificada"]:
-            st.warning("Tarifa de referencia no verificada.")
-
-    with col2:
-
-        st.subheader("Configuración de envío")
-
-        modo_envio = st.radio(
-            "Método de cálculo de envío",
-            [
-                "Automático estimado",
-                "Manual personalizado"
-            ]
-        )
-
-        reputacion = st.selectbox(
-            "Reputación del vendedor",
-            ["Verde", "Otra o sin reputación"]
-        )
-
-        costo_estimado = None
-
-        if modo_envio == "Automático estimado":
-
-            if all(
-                dato > 0
-                for dato in [
-                    peso_kg,
-                    alto_cm,
-                    ancho_cm,
-                    largo_cm
-                ]
-            ):
-
-                resultado_envio = calcular_costo_envio(
-                    peso_kg,
-                    alto_cm,
-                    ancho_cm,
-                    largo_cm,
-                    precio_venta,
-                    reputacion
+                st.warning(
+                    "Selecciona la categoria correcta "
+                    "para este producto."
                 )
 
-                costo_estimado = resultado_envio[
-                    "costo_envio"
+            categoria = st.selectbox(
+                "Categoría",
+                categorias,
+                index=categorias.index(categoria_guardada),
+                key=f"categoria_{id_producto}"
+            )
+
+            tarifa = obtener_tarifa(categoria)
+            modalidades = ["Sin cuotas"]
+
+            for cantidad in [3, 6, 9, 12]:
+                if tarifa[f"cuota_{cantidad}"] is not None:
+                    modalidades.append(f"{cantidad} cuotas")
+
+            tipo_publicacion = st.selectbox(
+                "Tipo de publicación", modalidades,
+                key=f"modalidad_{id_producto}_{categoria}"
+            )
+
+            st.caption(f'Comisión base: {tarifa["comision"]}%')
+            st.caption(f'Fuente: {tarifa["fuente"]}')
+
+            if not tarifa["verificada"]:
+                st.warning("Tarifa de referencia no verificada.")
+
+        with col2:
+
+            st.subheader("Configuración de envío")
+
+            modo_envio = st.radio(
+                "Método de cálculo de envío",
+                [
+                    "Automático estimado",
+                    "Manual personalizado"
                 ]
+            )
 
-            if costo_estimado is not None:
+            reputacion = st.selectbox(
+                "Reputación del vendedor",
+                ["Verde", "Otra o sin reputación"]
+            )
 
-                st.metric(
-                    "Envío estimado",
-                    moneda(costo_estimado)
+            costo_estimado = None
+
+            if modo_envio == "Automático estimado":
+
+                if all(
+                    dato > 0
+                    for dato in [
+                        peso_kg,
+                        alto_cm,
+                        ancho_cm,
+                        largo_cm
+                    ]
+                ):
+
+                    resultado_envio = calcular_costo_envio(
+                        peso_kg,
+                        alto_cm,
+                        ancho_cm,
+                        largo_cm,
+                        precio_venta,
+                        reputacion
+                    )
+
+                    costo_estimado = resultado_envio[
+                        "costo_envio"
+                    ]
+
+                if costo_estimado is not None:
+
+                    st.metric(
+                        "Envío estimado",
+                        moneda(costo_estimado)
+                    )
+
+                    st.caption(
+                        "Tarifa logística de referencia."
+                    )
+
+                else:
+
+                    st.warning(
+                        "No hay una tarifa disponible "
+                        "para estas condiciones."
+                    )
+
+            if costo_estimado is None:
+
+                costo_envio = st.number_input(
+                    "Costo de envío manual",
+                    min_value=0.0,
+                    step=100.0,
+                    key=f"envio_{id_producto}_{precio_venta}"
                 )
 
-                st.caption(
-                    "Tarifa logística de referencia."
+                confirmar_envio = st.checkbox(
+                    "Confirmar costo de envío ingresado",
+                    key=f"confirmar_envio_{id_producto}_{precio_venta}"
                 )
 
             else:
 
-                st.warning(
-                    "No hay una tarifa disponible "
-                    "para estas condiciones."
+                costo_envio = costo_estimado
+
+                confirmar_envio = True
+
+            with st.expander("Gastos adicionales", expanded=False):
+                st.subheader("Gastos adicionales")
+
+                packaging = st.number_input(
+                    "Costo de packaging",
+                    min_value=0.0,
+                    step=100.0
                 )
 
-        if costo_estimado is None:
+                porcentaje_impuestos = st.number_input(
+                    "Impuestos estimados (%)",
+                    min_value=0.0,
+                    max_value=100.0,
+                    step=0.5
+                )
 
-            costo_envio = st.number_input(
-                "Costo de envío manual",
-                min_value=0.0,
-                step=100.0,
-                key=f"envio_{id_producto}_{precio_venta}"
+                porcentaje_publicidad = st.number_input(
+                    "Publicidad (%)",
+                    min_value=0.0,
+                    max_value=100.0,
+                    step=0.5
+                )
+
+                gastos_extra = st.number_input(
+                    "Otros gastos",
+                    min_value=0.0,
+                    step=100.0
+                )
+
+            gastos_adicionales = calcular_gastos_adicionales(
+                precio_venta,
+                packaging,
+                porcentaje_impuestos,
+                porcentaje_publicidad,
+                gastos_extra
             )
 
-            confirmar_envio = st.checkbox(
-                "Confirmar costo de envío ingresado",
-                key=f"confirmar_envio_{id_producto}_{precio_venta}"
+            otros_gastos = gastos_adicionales["total"]
+
+            st.metric(
+                "Total de gastos adicionales",
+                moneda(otros_gastos)
             )
-
-        else:
-
-            costo_envio = costo_estimado
-
-            confirmar_envio = True
-
-        st.subheader("Gastos adicionales")
-
-        packaging = st.number_input(
-            "Costo de packaging",
-            min_value=0.0,
-            step=100.0
-        )
-
-        porcentaje_impuestos = st.number_input(
-            "Impuestos estimados (%)",
-            min_value=0.0,
-            max_value=100.0,
-            step=0.5
-        )
-
-        porcentaje_publicidad = st.number_input(
-            "Publicidad (%)",
-            min_value=0.0,
-            max_value=100.0,
-            step=0.5
-        )
-
-        gastos_extra = st.number_input(
-            "Otros gastos",
-            min_value=0.0,
-            step=100.0
-        )
-
-        gastos_adicionales = calcular_gastos_adicionales(
-            precio_venta,
-            packaging,
-            porcentaje_impuestos,
-            porcentaje_publicidad,
-            gastos_extra
-        )
-
-        otros_gastos = gastos_adicionales["total"]
-
-        st.metric(
-            "Total de gastos adicionales",
-            moneda(otros_gastos)
-        )
 
     if not confirmar_envio:
 
@@ -438,7 +445,7 @@ elif menu == "Analizar producto":
 
     st.divider()
 
-    st.subheader("Configuracion de costos")
+    st.subheader("02 · Cargos de Mercado Libre")
 
     modo_calculo = st.radio(
         "Metodo de calculo",
@@ -569,7 +576,7 @@ elif menu == "Analizar producto":
             moneda(otros_gastos)
         )
 
-    st.subheader("Resultados de rentabilidad")
+    st.subheader("03 · Resumen financiero")
 
     c1, c2, c3, c4, c5 = st.columns(5)
 
@@ -642,7 +649,7 @@ elif menu == "Analizar producto":
 
     else:
 
-        st.subheader("Calculadora de precio objetivo")
+        st.subheader("04 · Precio objetivo")
 
         margen_deseado = st.slider(
             "Margen de ganancia deseado (%)",
@@ -744,7 +751,7 @@ elif menu == "Analizar producto":
 
     st.divider()
 
-    st.subheader("Competidores")
+    st.subheader("05 · Competidores")
     enlace_ml = generar_busqueda(
         producto[1],
         producto[2],
@@ -992,7 +999,7 @@ elif menu == "Analizar producto":
     # ANÁLISIS DEL MERCADO
     # =====================================
 
-    st.subheader("Posicionamiento en el mercado")
+    st.subheader("06 · Posicionamiento en el mercado")
 
     c1, c2, c3, c4 = st.columns(4)
 
@@ -1051,8 +1058,8 @@ elif menu == "Analizar producto":
         color="Tipo",
         title="Comparación de precios",
         color_discrete_map={
-            "Competencia": "#64748b",
-            "Mi producto": "#22c55e"
+            "Competencia": "#94a3b8",
+            "Mi producto": "#0d9488"
         }
     )
 
@@ -1062,6 +1069,7 @@ elif menu == "Analizar producto":
         annotation_text="Promedio del mercado"
     )
 
+    fig.update_layout(template="plotly_white", height=380, margin=dict(l=15, r=15, t=55, b=20), legend_title_text="", xaxis_title="", yaxis_title="Precio (ARS)", font=dict(color="#334155"))
     st.plotly_chart(
         fig,
         use_container_width=True
@@ -1078,7 +1086,7 @@ elif menu == "Analizar producto":
     st.divider()
     if modo_calculo == "Automatico simulado":
 
-        st.subheader("Precio de venta recomendado")
+        st.subheader("07 · Precio recomendado")
 
         promedio = competencia["precio_promedio"]
 
@@ -1157,7 +1165,7 @@ elif menu == "Analizar producto":
     else:
         st.success(recomendacion)
 
-    if st.button("Guardar análisis"):
+    if st.button("Guardar análisis", type="primary", use_container_width=True):
 
         try:
 
@@ -1223,6 +1231,10 @@ elif menu == "Historial":
             ]
         )
 
+        a, b, c = st.columns(3)
+        a.metric("Análisis guardados", len(df))
+        b.metric("Último precio", moneda(float(df.iloc[0]["Precio de venta"])))
+        c.metric("Última ganancia", moneda(float(df.iloc[0]["Ganancia"])))
         st.dataframe(
             df,
             use_container_width=True,
